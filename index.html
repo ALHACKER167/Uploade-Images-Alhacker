@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiple Image Uploader to GitHub</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #3498db 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            opacity: 0.9;
+            font-size: 1.1em;
+        }
+
+        .upload-area {
+            padding: 40px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .drop-zone {
+            border: 3px dashed #3498db;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            background: #f8f9fa;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .drop-zone:hover {
+            background: #e3f2fd;
+            border-color: #2980b9;
+        }
+
+        .drop-zone.dragover {
+            background: #d1ecf1;
+            border-color: #1abc9c;
+            transform: scale(1.02);
+        }
+
+        .drop-zone i {
+            font-size: 4em;
+            color: #3498db;
+            margin-bottom: 20px;
+        }
+
+        .drop-zone h3 {
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 1.5em;
+        }
+
+        .drop-zone p {
+            color: #7f8c8d;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-copy-all {
+            background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%);
+        }
+
+        .preview-section {
+            padding: 30px;
+            display: none;
+        }
+
+        .preview-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .preview-card {
+            border: 1px solid #ddd;
+            border-radius: 15px;
+            overflow: hidden;
+            background: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .preview-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .preview-img {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            border-bottom: 1px solid #eee;
+        }
+
+        .preview-info {
+            padding: 15px;
+        }
+
+        .preview-name {
+            font-weight: bold;
+            margin-bottom: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #ecf0f1;
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #3498db 0%, #2980b9 100%);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .status {
+            font-size: 0.9em;
+            color: #7f8c8d;
+        }
+
+        .status.uploading {
+            color: #f39c12;
+        }
+
+        .status.success {
+            color: #27ae60;
+        }
+
+        .status.error {
+            color: #e74c3c;
+        }
+
+        .results-section {
+            padding: 30px;
+            display: none;
+        }
+
+        .url-list {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .url-item {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .url-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .url-img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .url-content {
+            flex: 1;
+        }
+
+        .url-name {
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: #2c3e50;
+        }
+
+        .url-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: monospace;
+            font-size: 0.9em;
+        }
+
+        .btn-copy {
+            background: #3498db;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s ease;
+        }
+
+        .btn-copy:hover {
+            background: #2980b9;
+        }
+
+        .btn-copy.copied {
+            background: #27ae60;
+        }
+
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #27ae60;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        .notification.error {
+            background: #e74c3c;
+        }
+
+        @media (max-width: 768px) {
+            .preview-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+            
+            .url-item {
+                flex-direction: column;
+                text-align: center;
+            }
+            
+            .actions {
+                flex-direction: column;
+            }
+            
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 GitHub Image Uploader</h1>
+            <p>Upload multiple gambar sekaligus dan dapatkan link langsung</p>
+            <p style="margin-top: 10px; font-size: 0.9em; opacity: 0.8;">
+                Repository: <strong>ALHACKER167/image-uploads</strong>
+            </p>
+        </div>
+
+        <div class="upload-area">
+            <div class="drop-zone" id="dropZone">
+                <i>📁</i>
+                <h3>Drop gambar di sini atau klik untuk memilih</h3>
+                <p>Supports JPG, PNG, GIF, WEBP (Max 10MB per file)</p>
+                <input type="file" id="fileInput" multiple accept="image/*" style="display: none;">
+                <button class="btn" onclick="document.getElementById('fileInput').click()">
+                    <span>📸 Pilih Gambar</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="preview-section" id="previewSection">
+            <h2 style="margin-bottom: 20px; color: #2c3e50;">📷 Preview Gambar</h2>
+            <div class="preview-grid" id="previewGrid"></div>
+            <div class="actions">
+                <button class="btn" id="uploadBtn" onclick="uploadAllImages()">
+                    <span>🚀 Upload Semua Gambar</span>
+                </button>
+                <button class="btn" onclick="clearAll()" style="background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);">
+                    <span>🗑️ Hapus Semua</span>
+                </button>
+            </div>
+        </div>
+
+        <div class="results-section" id="resultsSection">
+            <h2 style="margin-bottom: 20px; color: #2c3e50;">✅ Upload Selesai</h2>
+            <div class="url-list" id="urlList"></div>
+            <div class="actions">
+                <button class="btn btn-copy-all" onclick="copyAllUrls()">
+                    <span>📋 Copy Semua Link</span>
+                </button>
+                <button class="btn" onclick="uploadMore()">
+                    <span>➕ Upload Lagi</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">Link berhasil disalin!</div>
+
+    <script>
+        // ================= KONFIGURASI =================
+        const CONFIG = {
+            GITHUB_TOKEN: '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',
+            REPO_OWNER: 'ALHACKER167',
+            REPO_NAME: 'image-uploads',  // Anda perlu buat repository ini dulu
+            BRANCH: 'main',
+            FOLDER: 'images'
+        };
+
+        let selectedFiles = [];
+        let uploadResults = [];
+
+        // ================= EVENT LISTENERS =================
+        document.getElementById('fileInput').addEventListener('change', handleFileSelect);
+        setupDragAndDrop();
+
+        function setupDragAndDrop() {
+            const dropZone = document.getElementById('dropZone');
+            
+            ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, preventDefaults, false);
+            });
+
+            function preventDefaults(e) {
+                e.preventDefault();
+                e.stopPropagation();
+            }
+
+            ['dragenter', 'dragover'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.add('dragover');
+                }, false);
+            });
+
+            ['dragleave', 'drop'].forEach(eventName => {
+                dropZone.addEventListener(eventName, () => {
+                    dropZone.classList.remove('dragover');
+                }, false);
+            });
+
+            dropZone.addEventListener('drop', handleDrop, false);
+        }
+
+        function handleDrop(e) {
+            const dt = e.dataTransfer;
+            const files = dt.files;
+            handleFiles(files);
+        }
+
+        function handleFileSelect(e) {
+            const files = e.target.files;
+            handleFiles(files);
+        }
+
+        function handleFiles(files) {
+            const validFiles = Array.from(files).filter(file => {
+                if (!file.type.startsWith('image/')) {
+                    showNotification('Hanya file gambar yang diperbolehkan', true);
+                    return false;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    showNotification('File terlalu besar. Maksimal 10MB', true);
+                    return false;
+                }
+                return true;
+            });
+
+            selectedFiles = [...selectedFiles, ...validFiles];
+            updatePreview();
+        }
+
+        function updatePreview() {
+            const previewGrid = document.getElementById('previewGrid');
+            const previewSection = document.getElementById('previewSection');
+            
+            previewGrid.innerHTML = '';
+            
+            selectedFiles.forEach((file, index) => {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const card = document.createElement('div');
+                    card.className = 'preview-card';
+                    card.innerHTML = `
+                        <img src="${e.target.result}" class="preview-img" alt="${file.name}">
+                        <div class="preview-info">
+                            <div class="preview-name">${file.name}</div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" id="progress-${index}"></div>
+                            </div>
+                            <div class="status" id="status-${index}">Menunggu upload</div>
+                        </div>
+                    `;
+                    previewGrid.appendChild(card);
+                };
+                reader.readAsDataURL(file);
+            });
+            
+            previewSection.style.display = 'block';
+            document.getElementById('resultsSection').style.display = 'none';
+        }
+
+        async function uploadAllImages() {
+            const uploadBtn = document.getElementById('uploadBtn');
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span>⏳ Mengupload...</span>';
+            
+            uploadResults = [];
+            
+            for (let i = 0; i < selectedFiles.length; i++) {
+                await uploadSingleImage(i, selectedFiles[i]);
+            }
+            
+            showResults();
+            uploadBtn.disabled = false;
+            uploadBtn.innerHTML = '<span>🚀 Upload Semua Gambar</span>';
+        }
+
+        async function uploadSingleImage(index, file) {
+            updateProgress(index, 0, 'Mengupload...');
+            
+            try {
+                // Generate unique filename
+                const timestamp = Date.now();
+                const randomId = Math.random().toString(36).substring(2, 8);
+                const fileExtension = file.name.split('.').pop();
+                const fileName = `image_${timestamp}_${randomId}.${fileExtension}`;
+                const path = `${CONFIG.FOLDER}/${fileName}`;
+
+                // Convert file to base64
+                const base64Content = await fileToBase64(file);
+                
+                // GitHub API request
+                const response = await fetch(
+                    `https://api.github.com/repos/${CONFIG.REPO_OWNER}/${CONFIG.REPO_NAME}/contents/${path}`,
+                    {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `token ${CONFIG.GITHUB_TOKEN}`,
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            message: `Upload image: ${fileName}`,
+                            content: base64Content.split(',')[1],
+                            branch: CONFIG.BRANCH
+                        })
+                    }
+                );
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                updateProgress(index, 100, 'Berhasil!');
+                
+                uploadResults.push({
+                    name: file.name,
+                    url: data.content.download_url,
+                    preview: URL.createObjectURL(file)
+                });
+                
+            } catch (error) {
+                console.error('Upload error:', error);
+                updateProgress(index, 0, 'Error: ' + error.message);
+                showNotification(`Gagal upload ${file.name}: ${error.message}`, true);
+            }
+        }
+
+        function updateProgress(index, percent, status) {
+            const progressFill = document.getElementById(`progress-${index}`);
+            const statusElement = document.getElementById(`status-${index}`);
+            
+            if (progressFill) {
+                progressFill.style.width = percent + '%';
+            }
+            if (statusElement) {
+                statusElement.textContent = status;
+                statusElement.className = `status ${
+                    percent === 100 ? 'success' : 
+                    percent > 0 ? 'uploading' : 'error'
+                }`;
+            }
+        }
+
+        function showResults() {
+            const resultsSection = document.getElementById('resultsSection');
+            const urlList = document.getElementById('urlList');
+            
+            urlList.innerHTML = '';
+            
+            if (uploadResults.length === 0) {
+                urlList.innerHTML = `
+                    <div style="text-align: center; padding: 40px; color: #7f8c8d;">
+                        <h3>❌ Tidak ada gambar yang berhasil diupload</h3>
+                        <p>Silakan coba lagi atau periksa koneksi internet Anda</p>
+                    </div>
+                `;
+            } else {
+                uploadResults.forEach((result, index) => {
+                    const urlItem = document.createElement('div');
+                    urlItem.className = 'url-item';
+                    urlItem.innerHTML = `
+                        <img src="${result.preview}" class="url-img" alt="${result.name}">
+                        <div class="url-content">
+                            <div class="url-name">${result.name}</div>
+                            <input type="text" class="url-input" value="${result.url}" readonly id="url-${index}">
+                        </div>
+                        <button class="btn-copy" onclick="copyUrl(${index})" data-index="${index}">📋 Copy</button>
+                    `;
+                    urlList.appendChild(urlItem);
+                });
+            }
+            
+            resultsSection.style.display = 'block';
+            document.getElementById('previewSection').style.display = 'none';
+        }
+
+        async function copyUrl(index) {
+            const urlInput = document.getElementById(`url-${index}`);
+            const copyBtn = document.querySelector(`[data-index="${index}"]`);
+            
+            try {
+                await navigator.clipboard.writeText(urlInput.value);
+                copyBtn.textContent = '✅ Copied!';
+                copyBtn.classList.add('copied');
+                showNotification('Link berhasil disalin!');
+                
+                setTimeout(() => {
+                    copyBtn.textContent = '📋 Copy';
+                    copyBtn.classList.remove('copied');
+                }, 2000);
+            } catch (err) {
+                showNotification('Gagal menyalin link', true);
+            }
+        }
+
+        async function copyAllUrls() {
+            if (uploadResults.length === 0) {
+                showNotification('Tidak ada link untuk disalin', true);
+                return;
+            }
+
+            const allUrls = uploadResults.map(result => result.url).join('\n');
+            
+            try {
+                await navigator.clipboard.writeText(allUrls);
+                showNotification(`Semua ${uploadResults.length} link berhasil disalin!`);
+                
+                // Animate all copy buttons
+                const copyBtns = document.querySelectorAll('.btn-copy');
+                copyBtns.forEach(btn => {
+                    btn.textContent = '✅ Copied!';
+                    btn.classList.add('copied');
+                });
+                
+                setTimeout(() => {
+                    copyBtns.forEach(btn => {
+                        btn.textContent = '📋 Copy';
+                        btn.classList.remove('copied');
+                    });
+                }, 2000);
+            } catch (err) {
+                showNotification('Gagal menyalin semua link', true);
+            }
+        }
+
+        function clearAll() {
+            selectedFiles = [];
+            uploadResults = [];
+            document.getElementById('previewSection').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('fileInput').value = '';
+        }
+
+        function uploadMore() {
+            clearAll();
+            document.getElementById('fileInput').click();
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        function showNotification(message, isError = false) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${isError ? 'error' : ''} show`;
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Initial check for repository
+        console.log('GitHub Uploader configured for:', CONFIG.REPO_OWNER + '/' + CONFIG.REPO_NAME);
+    </script>
+</body>
+</html>
